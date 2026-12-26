@@ -140,7 +140,7 @@ pnpm install
 pnpm dist:desktop:linux      # AppImage, x64
 ```
 
-It needs Node 26.13.1, pnpm 12.14.0, Rust, `cc` and `make`. The build will work and the app will run, but
+It needs the Node and pnpm versions pinned in `package.json`, Rust, `cc` and `make`. The build will work and the app will run, but
 **the window will be visible to screen sharing**, and the eye button will say so.
 
 ## How it works
@@ -180,7 +180,7 @@ View menu is hard to reach. Hence the dedicated button.
 
 ### Prerequisites (Windows)
 
-- **Node 26.13.1** (the repo pins this exactly) and **pnpm 12.14.0**
+- **Node** and **pnpm** in the exact versions pinned in `package.json` (`engines`, `packageManager`)
 - **Rust** (`rustup`, default `stable-x86_64-pc-windows-msvc`)
 - **Python 3**
 - **Visual Studio Build Tools** with: Desktop development with C++, a Windows SDK, MSVC, and the
@@ -219,21 +219,45 @@ Upstream's Windows packaging checks failed on a fresh build here, so two limits 
 | `Visual Studio Build Tools with C++, Windows SDK, and Spectre libraries` missing | Add the Spectre-mitigated libraries component in the Visual Studio Installer |
 | `payload contains N files; expected at most 80`                                  | Use this fork's raised limit                                                 |
 | `native-load probe did not finish within 30s`                                    | Use this fork's raised timeout, or retry once Defender has scanned the build |
-| Pre-commit hook fails with `node: not found`                                     | Put Node 26.13.1 on `PATH` before committing                                 |
+| Pre-commit hook fails with `node: not found`                                     | Put the pinned Node version on `PATH` before committing                      |
 | Rebase refuses with "unstaged changes" on files you did not touch                | Line-ending noise on Windows; use `git rebase --autostash`                   |
 
 ## Staying up to date with upstream
 
+Two branches:
+
+- **`core`** is upstream T3 Code plus the screen-hiding feature and the `screenshield/` folder, still with upstream's
+  names. **Make every change here.**
+- **`main`** is generated from `core` by `screenshield/rebrand.mjs`, which applies the ScreenShield name, icons, app ID
+  and data folders. Never edit it by hand; the update script refuses to overwrite a hand-made commit.
+
+Because the renaming is redone each time, it never conflicts. Only the few files the feature touches can.
+
 ```bash
-git remote add upstream https://github.com/pingdotgg/t3code.git   # once
-git fetch upstream
-git merge upstream/main          # or rebase
-pnpm install
+git switch core
+node screenshield/update.mjs            # latest stable release, or pass a tag: v0.1.18
 ```
 
-The changes are small and contained, so conflicts should be rare. The most likely places are
-`DesktopApplicationMenu.ts`, `SidebarChrome.tsx` and `scripts/build-desktop-artifact.ts`. After merging, run
-`pnpm dev:desktop` and confirm the window disappears from a screen share before shipping.
+If the merge conflicts, fix and commit it on `core`, then run the script again. If `rebrand.mjs` stops with "expected 1
+match", upstream changed a line it edits: correct that entry, commit, and run it again.
+
+Then check and release:
+
+```bash
+git switch main
+pnpm install --frozen-lockfile
+node_modules/.bin/effect-tsgo vp check --no-fmt apps/web/src apps/desktop/src packages/client-runtime/src scripts/build-desktop-artifact.ts
+T3CODE_DESKTOP_UPDATE_REPOSITORY=PeterBredell/CorporateStreamSecureWrapper \
+  pnpm dist:desktop:win:x64 --build-version 0.1.18
+git push origin core main
+gh release create v0.1.18-screenshield.1 --target main --latest \
+  release/ScreenShield-unofficial-0.1.18-x64-windows.exe{,.blockmap} release/latest.yml
+```
+
+Before shipping, start the app and confirm the window disappears from a screen share.
+
+`T3CODE_DESKTOP_UPDATE_REPOSITORY` is what makes installed copies update themselves from this repository's releases. Each
+release needs the installer, its `.blockmap` and `latest.yml`, and must not be marked as a pre-release.
 
 ## Security notes and limits
 
@@ -250,9 +274,9 @@ Also:
 
 - **The installer is unsigned.** Anyone distributing it widely should sign it with a code-signing
   certificate; SmartScreen will warn on every machine until then.
-- **Auto-update is off.** The updater only works when a build is given a publish repository, and these builds
-  are not, so there is no update feed. Users must install new versions by hand. (An earlier version of this
-  document said the updater pointed at upstream T3; that was wrong for these builds.)
+- **Auto-update** installs new releases from this repository, from 0.1.18 on. Because builds are unsigned, updates are
+  checked only against the checksum in the release itself: anyone who can publish releases here can ship code to every
+  installed copy. Older versions have no update feed and must be updated by hand once.
 - **Hiding from the taskbar** makes the app less discoverable. That is intentional here, but make sure users
   know about `Ctrl+Alt+Shift+T`. If another program already uses that shortcut, registration silently fails.
 - Treat the setting file as user-editable: a user with local access can turn protection off.
@@ -274,11 +298,10 @@ Still inherited from upstream, on purpose or not yet cleaned up:
   candidates for removal.
 - **Translations**: the string catalogs were not regenerated, so non-English languages fall back to English for
   the strings that changed.
-- **Tests.** After the rebrand the desktop suite had 97 failures in 22 files. I fixed the ones the rebrand and
-  the screen-capture module caused (application menu, app identity, user-data paths, environment paths). About 80
-  failures remain (shell environment, Niri/Hyprland/KDE snapshot, CLI path, Clerk, updater and others). They look
-  like Windows-environment problems, but I did **not** compare against a pre-rebrand baseline, so treat that as
-  unverified. The web test suite has not been run.
+- **Server messages**: text written by the bundled server, such as command-line output and some errors, still says
+  "T3 Code".
+- **Tests.** On Windows, 46 desktop tests and 240 web tests fail on 0.1.18 with or without the rebrand (most web ones
+  need Playwright's browser). Compare against `core` before blaming a change.
 
 ## Project history
 

@@ -1,10 +1,10 @@
-// @effect-diagnostics globalTimers:off -- This protocol broker owns cancellable request deadlines outside the Effect runtime.
+// oxlint-disable effecttsgo/global-timers -- This protocol broker owns cancellable request deadlines outside the Effect runtime.
 import {
   DESKTOP_APP_ACTIVATION_PROTOCOL_VERSION,
   type DesktopAppActivationFailure,
   type DesktopAppActivationRequest,
   type DesktopAppActivationResponse,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/desktopAppActivation";
 
 interface PendingActivation {
   readonly request: DesktopAppActivationRequest;
@@ -102,11 +102,7 @@ export class DesktopAppActivationBroker {
 
   cancel(requestId: string): void {
     this.#settle(
-      failure(
-        requestId,
-        "renderer-unavailable",
-        "The command closed before ScreenShield was ready.",
-      ),
+      failure(requestId, "renderer-unavailable", "The command closed before ScreenShield was ready."),
     );
   }
 
@@ -115,11 +111,7 @@ export class DesktopAppActivationBroker {
     this.#renderer = null;
     for (const pending of this.#pending.values()) {
       this.#settle(
-        failure(
-          pending.request.requestId,
-          "renderer-unavailable",
-          "ScreenShield is shutting down.",
-        ),
+        failure(pending.request.requestId, "renderer-unavailable", "ScreenShield is shutting down."),
       );
     }
   }

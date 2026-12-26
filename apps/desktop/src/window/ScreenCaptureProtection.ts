@@ -1,4 +1,6 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- synchronous, so new windows are protected before they show
 import * as NodeFS from "node:fs";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- synchronous, so new windows are protected before they show
 import * as NodePath from "node:path";
 
 import * as Electron from "electron";
