@@ -7,9 +7,10 @@
 > Code. Problems with it must not be reported to T3 Tools, Inc. The official T3 Code is available only from
 > [t3.codes](https://t3.codes) and [github.com/pingdotgg/t3code](https://github.com/pingdotgg/t3code).
 >
-> **Branding status:** T3's [trademark policy](TRADEMARK.md) requires forks to use their own branding. This
-> fork's code, installer, window titles and icons **still contain T3 branding** and have not yet been replaced.
-> Treat this as a private experiment until that is done; do not present it as, or alongside, the official product.
+> **Branding status:** to follow T3's [trademark policy](TRADEMARK.md), this fork uses its own name
+> (ScreenShield), its own original logo and icons, its own app ID, and its own data folders, and shows an
+> "unofficial fork" notice inside the app. What still carries upstream names is listed under
+> [Remaining upstream branding](#remaining-upstream-branding).
 
 ScreenShield is a fork of the [T3 Code](https://github.com/pingdotgg/t3code) source code whose windows are **hidden from screen capture and
 screen sharing**, as one extra layer of protection for corporate use. When someone shares their screen,
@@ -19,7 +20,7 @@ the T3 window (and its taskbar button) are simply not in the picture.
 > On Linux the app runs normally, but the window is **visible to screen sharing**, and the app says so.
 > See [Linux](#linux) for why, and what could be done.
 
-The T3 Code name, wordmark, logos and icons are trademarks of T3 Tools, Inc. and are used here only to describe
+The T3 Code name, wordmark, logos and icons are trademarks of T3 Tools, Inc. and are used here only to say
 where the source code came from. The code is MIT-licensed (see [LICENSE](LICENSE)); the trademarks are not. Read
 [TRADEMARK.md](TRADEMARK.md) before distributing anything built from this repository.
 
@@ -59,14 +60,14 @@ where the source code came from. The code is MIT-licensed (see [LICENSE](LICENSE
 ## Install (Windows)
 
 1. Download `ScreenShield-unofficial-<version>-x64-windows.exe` from the
-   [Releases page](https://github.com/PeterBredell/t3code-screenshield/releases).
+   [Releases page](https://github.com/PeterBredell/CorporateStreamSecureWrapper/releases).
 2. Optionally verify the SHA-256 listed in the release notes (`certutil -hashfile <file> SHA256`).
 3. Run it. The installer is **not code-signed**, so Windows SmartScreen shows an "unknown publisher" warning.
    Click **More info → Run anyway**.
-4. Launch it from the Start menu. It still appears as "T3 Code" because the branding has not been replaced yet.
+4. Launch **ScreenShield** from the Start menu.
 
-> This build uses the same app identity as the official T3 Code, so installing it **replaces** an existing
-> official install on the same machine. Give the fork its own app ID and name first if both must coexist.
+> ScreenShield has its own app ID, install location and data folders (`%APPDATA%\screenshield` and
+> `~/.screenshield`), so it installs **alongside** an official T3 Code and never reads or overwrites its data. Give the fork its own app ID and name first if both must coexist.
 
 ## Using it
 
@@ -139,7 +140,7 @@ pnpm install
 pnpm dist:desktop:linux      # AppImage, x64
 ```
 
-It needs Node 26.13.1, pnpm 12.14.0, Rust, `cc` and `make`. The build will work and the app will run, but
+It needs the Node and pnpm versions pinned in `package.json`, Rust, `cc` and `make`. The build will work and the app will run, but
 **the window will be visible to screen sharing**, and the eye button will say so.
 
 ## How it works
@@ -179,7 +180,7 @@ View menu is hard to reach. Hence the dedicated button.
 
 ### Prerequisites (Windows)
 
-- **Node 26.13.1** (the repo pins this exactly) and **pnpm 12.14.0**
+- **Node** and **pnpm** in the exact versions pinned in `package.json` (`engines`, `packageManager`)
 - **Rust** (`rustup`, default `stable-x86_64-pc-windows-msvc`)
 - **Python 3**
 - **Visual Studio Build Tools** with: Desktop development with C++, a Windows SDK, MSVC, and the
@@ -218,21 +219,45 @@ Upstream's Windows packaging checks failed on a fresh build here, so two limits 
 | `Visual Studio Build Tools with C++, Windows SDK, and Spectre libraries` missing | Add the Spectre-mitigated libraries component in the Visual Studio Installer |
 | `payload contains N files; expected at most 80`                                  | Use this fork's raised limit                                                 |
 | `native-load probe did not finish within 30s`                                    | Use this fork's raised timeout, or retry once Defender has scanned the build |
-| Pre-commit hook fails with `node: not found`                                     | Put Node 26.13.1 on `PATH` before committing                                 |
+| Pre-commit hook fails with `node: not found`                                     | Put the pinned Node version on `PATH` before committing                      |
 | Rebase refuses with "unstaged changes" on files you did not touch                | Line-ending noise on Windows; use `git rebase --autostash`                   |
 
 ## Staying up to date with upstream
 
+Two branches:
+
+- **`core`** is upstream T3 Code plus the screen-hiding feature and the `screenshield/` folder, still with upstream's
+  names. **Make every change here.**
+- **`main`** is generated from `core` by `screenshield/rebrand.mjs`, which applies the ScreenShield name, icons, app ID
+  and data folders. Never edit it by hand; the update script refuses to overwrite a hand-made commit.
+
+Because the renaming is redone each time, it never conflicts. Only the few files the feature touches can.
+
 ```bash
-git remote add upstream https://github.com/pingdotgg/t3code.git   # once
-git fetch upstream
-git merge upstream/main          # or rebase
-pnpm install
+git switch core
+node screenshield/update.mjs            # latest stable release, or pass a tag: v0.1.18
 ```
 
-The changes are small and contained, so conflicts should be rare. The most likely places are
-`DesktopApplicationMenu.ts`, `SidebarChrome.tsx` and `scripts/build-desktop-artifact.ts`. After merging, run
-`pnpm dev:desktop` and confirm the window disappears from a screen share before shipping.
+If the merge conflicts, fix and commit it on `core`, then run the script again. If `rebrand.mjs` stops with "expected 1
+match", upstream changed a line it edits: correct that entry, commit, and run it again.
+
+Then check and release:
+
+```bash
+git switch main
+pnpm install --frozen-lockfile
+node_modules/.bin/effect-tsgo vp check --no-fmt apps/web/src apps/desktop/src packages/client-runtime/src scripts/build-desktop-artifact.ts
+T3CODE_DESKTOP_UPDATE_REPOSITORY=PeterBredell/CorporateStreamSecureWrapper \
+  pnpm dist:desktop:win:x64 --build-version 0.1.18
+git push origin core main
+gh release create v0.1.18-screenshield.1 --target main --latest \
+  release/ScreenShield-unofficial-0.1.18-x64-windows.exe{,.blockmap} release/latest.yml
+```
+
+Before shipping, start the app and confirm the window disappears from a screen share.
+
+`T3CODE_DESKTOP_UPDATE_REPOSITORY` is what makes installed copies update themselves from this repository's releases. Each
+release needs the installer, its `.blockmap` and `latest.yml`, and must not be marked as a pre-release.
 
 ## Security notes and limits
 
@@ -249,11 +274,34 @@ Also:
 
 - **The installer is unsigned.** Anyone distributing it widely should sign it with a code-signing
   certificate; SmartScreen will warn on every machine until then.
-- **Auto-update points at upstream T3.** The built-in updater is tied to upstream releases. Disable it, or
-  point it at your own release channel, before distributing broadly.
+- **Auto-update** installs new releases from this repository, from 0.1.18 on. Because builds are unsigned, updates are
+  checked only against the checksum in the release itself: anyone who can publish releases here can ship code to every
+  installed copy. Older versions have no update feed and must be updated by hand once.
 - **Hiding from the taskbar** makes the app less discoverable. That is intentional here, but make sure users
   know about `Ctrl+Alt+Shift+T`. If another program already uses that shortcut, registration silently fails.
 - Treat the setting file as user-editable: a user with local access can turn protection off.
+
+## Remaining upstream branding
+
+Done in this fork: the app name, window title, installer and file names, Start menu entry, logo and every icon
+(replaced with original artwork, including the web, dev and nightly sets), the in-app wordmark, the app ID, the
+data folders, and about 170 user-visible strings. An "unofficial fork" notice is shown permanently in the app's
+sidebar.
+
+Still inherited from upstream, on purpose or not yet cleaned up:
+
+- **`LICENSE`** keeps T3 Tools, Inc.'s copyright notice. The MIT license requires this.
+- **`TRADEMARK.md`** is T3's own policy text, kept so readers can read the rules.
+- **Internal names**: `@t3tools/*` package names, the bundled `t3` command, and similar identifiers.
+- **`apps/marketing`** (T3's marketing website, with their artwork and third-party images) and **`apps/mobile`**
+  (their mobile app) are inherited, unmodified, and are not part of the ScreenShield desktop app. They are
+  candidates for removal.
+- **Translations**: the string catalogs were not regenerated, so non-English languages fall back to English for
+  the strings that changed.
+- **Server messages**: text written by the bundled server, such as command-line output and some errors, still says
+  "T3 Code".
+- **Tests.** On Windows, 46 desktop tests and 240 web tests fail on 0.1.18 with or without the rebrand (most web ones
+  need Playwright's browser). Compare against `core` before blaming a change.
 
 ## Project history
 
@@ -268,5 +316,8 @@ Built in a single working session:
 5. Added **taskbar hiding** and the **restore shortcut**.
 6. Made the app **honest on unsupported platforms** (Linux), researched what Linux would take, and wrote this
    document.
+7. After reading T3's trademark policy, **rebranded** as ScreenShield: new name, original logo and icons, own app
+   ID and data folders, an in-app "unofficial" notice, and a rewritten README. Renamed the repository to
+   `CorporateStreamSecureWrapper`. The first public release was withdrawn and rebuilt under the new branding.
 
 Most of the code was written with [Claude Code](https://claude.com/claude-code).

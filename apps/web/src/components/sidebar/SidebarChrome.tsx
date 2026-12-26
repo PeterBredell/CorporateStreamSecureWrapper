@@ -205,14 +205,10 @@ function ScreenCaptureProtectionButton({ onBackdrop }: { onBackdrop: boolean }) 
 
   if (!bridge) return null;
   const label = !supported
-    ? gt(
-        "Hiding from screen capture is not available on this platform. This window is visible to screen sharing.",
-      )
+    ? gt`Hiding from screen capture is not available on this platform. This window is visible to screen sharing.`
     : hidden
-      ? gt(
-          "Hidden from screen capture and the taskbar (click to show). Ctrl+Alt+Shift+T brings the window back.",
-        )
-      : gt("Visible to screen capture and the taskbar (click to hide)");
+      ? gt`Hidden from screen capture and the taskbar (click to show). Ctrl+Alt+Shift+T brings the window back.`
+      : gt`Visible to screen capture and the taskbar (click to hide)`;
   const Icon = !supported ? ShieldOffIcon : hidden ? EyeOffIcon : EyeIcon;
   return (
     <SharedTooltipTrigger
