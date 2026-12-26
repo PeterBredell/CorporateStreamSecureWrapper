@@ -59,7 +59,7 @@ where the source code came from. The code is MIT-licensed (see [LICENSE](LICENSE
 
 ## Install (Windows)
 
-1. Download `ScreenShield-unofficial-<version>-x64-windows.exe` from the
+1. Download `ScreenShield-unofficial-<version>-x64.exe` from the
    [Releases page](https://github.com/PeterBredell/CorporateStreamSecureWrapper/releases).
 2. Optionally verify the SHA-256 listed in the release notes (`certutil -hashfile <file> SHA256`).
 3. Run it. The installer is **not code-signed**, so Windows SmartScreen shows an "unknown publisher" warning.
@@ -250,7 +250,7 @@ T3CODE_DESKTOP_UPDATE_REPOSITORY=PeterBredell/CorporateStreamSecureWrapper \
   pnpm dist:desktop:win:x64 --build-version 0.1.18
 git push origin core main
 gh release create v0.1.18-screenshield.1 --target main --latest \
-  release/ScreenShield-unofficial-0.1.18-x64-windows.exe{,.blockmap} release/latest.yml
+  release/ScreenShield-unofficial-0.1.18-x64.exe{,.blockmap} release/latest.yml
 ```
 
 Before shipping, start the app and confirm the window disappears from a screen share.
