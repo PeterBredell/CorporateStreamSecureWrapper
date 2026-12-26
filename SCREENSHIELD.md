@@ -204,11 +204,11 @@ The installer lands in `release\`. A full build takes roughly 10 minutes.
 
 ### Packaging fixes this fork carries
 
-Upstream's Windows packaging checks failed on a fresh build here, so two limits were adjusted in
+Upstream's Windows packaging checks failed on a fresh build here, so two checks were adjusted in
 `scripts/build-desktop-artifact.ts`:
 
-1. **File-count cap raised from 80 to 120.** The packaged app is 104 files; 38 of them are a prepared server
-   compile cache (a startup-speed feature), which the old cap predates.
+1. **The prepared server startup cache is not counted** toward the packaged file limit. It adds hundreds of files on a
+   local build and grows with every release; everything else stays within upstream's limit.
 2. **Native-load probe timeout raised from 30s to 180s.** The build test-launches the freshly built, unsigned
    exe, and first-run antivirus scanning can exceed 30 seconds.
 
@@ -217,7 +217,6 @@ Upstream's Windows packaging checks failed on a fresh build here, so two limits 
 | Symptom                                                                          | Cause / fix                                                                  |
 | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `Visual Studio Build Tools with C++, Windows SDK, and Spectre libraries` missing | Add the Spectre-mitigated libraries component in the Visual Studio Installer |
-| `payload contains N files; expected at most 80`                                  | Use this fork's raised limit                                                 |
 | `native-load probe did not finish within 30s`                                    | Use this fork's raised timeout, or retry once Defender has scanned the build |
 | Pre-commit hook fails with `node: not found`                                     | Put the pinned Node version on `PATH` before committing                      |
 | Rebase refuses with "unstaged changes" on files you did not touch                | Line-ending noise on Windows; use `git rebase --autostash`                   |

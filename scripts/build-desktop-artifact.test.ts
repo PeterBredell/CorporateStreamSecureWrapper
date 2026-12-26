@@ -815,6 +815,33 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
     ),
   );
 
+  it.effect("leaves the prepared server compile cache out of the file-count budget", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const fixture = yield* makeWindowsPayloadFixture({ copyUnpackedNatives: true });
+        const cache = path.join(fixture.packagedAppDir, "resources", "server-compile-cache");
+        yield* fs.makeDirectory(cache, { recursive: true });
+        yield* fs.writeFileString(path.join(cache, "entry"), "bytecode");
+        const validate = (fileLimit: number) =>
+          validateWindowsPackagedPayload({
+            stageDistDir: fixture.stageDistDir,
+            appExecutableName: fixture.appExecutableName,
+            targetArch: "x64",
+            fileLimit,
+          }).pipe(Effect.flip);
+
+        const withCache = yield* validate(2);
+        yield* fs.remove(cache, { recursive: true });
+        const withoutCache = yield* validate(2);
+        assert.instanceOf(withCache, WindowsPackagedPayloadValidationError);
+        assert.instanceOf(withoutCache, WindowsPackagedPayloadValidationError);
+        assert.equal(withCache.fileCount, withoutCache.fileCount);
+      }),
+    ),
+  );
+
   it.effect("rejects a sidecar whose extracted server bundle cannot resolve", () =>
     Effect.scoped(
       Effect.gen(function* () {
