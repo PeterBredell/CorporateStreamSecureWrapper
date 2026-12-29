@@ -60,7 +60,7 @@ where the source code came from. The code is MIT-licensed (see [LICENSE](LICENSE
 ## Install (Windows)
 
 1. Download `ScreenShield-unofficial-<version>-x64.exe` from the
-   [Releases page](https://github.com/PeterBredell/CorporateStreamSecureWrapper/releases).
+   [Releases page](https://github.com/PeterBredell/screenshield/releases).
 2. Optionally verify the SHA-256 listed in the release notes (`certutil -hashfile <file> SHA256`).
 3. Run it. The installer is **not code-signed**, so Windows SmartScreen shows an "unknown publisher" warning.
    Click **More info → Run anyway**.
@@ -246,7 +246,7 @@ Then check and release:
 git switch main
 pnpm install --frozen-lockfile
 node_modules/.bin/effect-tsgo vp check --no-fmt apps/web/src apps/desktop/src packages/client-runtime/src scripts/build-desktop-artifact.ts
-T3CODE_DESKTOP_UPDATE_REPOSITORY=PeterBredell/CorporateStreamSecureWrapper \
+T3CODE_DESKTOP_UPDATE_REPOSITORY=PeterBredell/screenshield \
   pnpm dist:desktop:win:x64 --build-version 0.1.18
 git push origin core main
 gh release create v0.1.18-screenshield.1 --target main --latest \
@@ -317,6 +317,6 @@ Built in a single working session:
    document.
 7. After reading T3's trademark policy, **rebranded** as ScreenShield: new name, original logo and icons, own app
    ID and data folders, an in-app "unofficial" notice, and a rewritten README. Renamed the repository to
-   `CorporateStreamSecureWrapper`. The first public release was withdrawn and rebuilt under the new branding.
+   `CorporateStreamSecureWrapper` (now `screenshield`). The first public release was withdrawn and rebuilt under the new branding.
 
 Most of the code was written with [Claude Code](https://claude.com/claude-code).

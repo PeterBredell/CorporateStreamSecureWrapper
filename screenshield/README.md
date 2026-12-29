@@ -37,7 +37,7 @@ so. macOS is untested.
 
 ## Naming
 
-The project is named ScreenShield (repository: `CorporateStreamSecureWrapper`). Internal package names such as
+The project is named ScreenShield (repository: `screenshield`). Internal package names such as
 `@t3tools/*`, the bundled `t3` command-line tool and some identifiers still carry the upstream name because they
 are part of the inherited code.
 
